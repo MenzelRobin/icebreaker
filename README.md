@@ -3,7 +3,7 @@
 This is a simple web app that displays random icebreaker questions to spark conversations.
 
 ## Features
-- Over 200 questions in 11 formats (Locker, Geschichten, Tiefgang, Hot Take, Entweder–oder, Show & Tell, Wie wir arbeiten, Wir als lucoyo, Wer im Team …?, 60 Sekunden, Retro), each with a short instruction on how to play it
+- Over 200 questions in four categories (Leicht, Tiefgründig, Team, Retro); interactive formats like Hot Take, Entweder–oder or Show & Tell carry a short instruction on the card
 - Follow-up questions ("Nachhaken", key `N`) for many questions
 - Remembers which questions were already asked (localStorage) and shows new ones first; can be reset
 - Mark good questions as favorites and filter by them

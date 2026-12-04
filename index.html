@@ -626,7 +626,7 @@
       <main class="card">
         <div class="question-wrapper">
           <div class="fade" id="content">
-            <div class="format">
+            <div class="format" id="format">
               <span class="format-label" id="formatLabel"></span>
               <p class="format-hint" id="formatHint"></p>
             </div>
@@ -699,18 +699,26 @@
     <canvas id="imageCanvas" width="1200" height="630"></canvas>
 
     <script>
+      const categories = {
+        leicht: "Leicht",
+        tiefgruendig: "Tiefgründig",
+        team: "Team",
+        retro: "Retro",
+      };
+
+      // label/hint nur bei Formaten, die anders gespielt werden als "reihum antworten"
       const formats = {
-        locker: { label: "Locker", hint: "Reihum, kurz und knapp." },
-        geschichte: { label: "Geschichten", hint: "Erzähl eine konkrete Situation – keine Zusammenfassung." },
-        tief: { label: "Tiefgang", hint: "Freiwillig: Wer mag, fängt an." },
-        hottake: { label: "Hot Take", hint: "Auf drei: Daumen hoch oder runter. Dann begründen zwei Gegenpositionen." },
-        entweder: { label: "Entweder–oder", hint: "Alle antworten mit einem Wort – dann wird diskutiert." },
-        show: { label: "Show & Tell", hint: "Zeigen statt erzählen – Kamera an oder Bildschirm teilen." },
-        arbeit: { label: "Wie wir arbeiten", hint: "Jede:r antwortet für sich – am besten mit Beispiel." },
-        lucoyo: { label: "Wir als lucoyo", hint: "Über uns, unsere Kund:innen und wohin wir wollen." },
-        werimteam: { label: "Wer im Team …?", hint: "Auf drei zeigen alle gleichzeitig auf eine Person. Dann: warum?" },
-        spiel: { label: "60 Sekunden", hint: "Kurzes Spiel mit Zeitlimit." },
-        retro: { label: "Retro", hint: "Zum Abschluss des Meetings." },
+        locker: { category: "leicht" },
+        geschichte: { category: "leicht" },
+        hottake: { category: "leicht", label: "Hot Take", hint: "Auf drei: Daumen hoch oder runter. Dann begründen zwei Gegenpositionen." },
+        entweder: { category: "leicht", label: "Entweder–oder", hint: "Alle antworten mit einem Wort – dann wird diskutiert." },
+        show: { category: "leicht", label: "Show & Tell", hint: "Zeigen statt erzählen – Kamera an oder Bildschirm teilen." },
+        werimteam: { category: "leicht", label: "Wer im Team …?", hint: "Auf drei zeigen alle gleichzeitig auf eine Person. Dann: warum?" },
+        spiel: { category: "leicht", label: "60 Sekunden", hint: "Kurzes Spiel mit Zeitlimit." },
+        tief: { category: "tiefgruendig" },
+        arbeit: { category: "team" },
+        lucoyo: { category: "team" },
+        retro: { category: "retro" },
       };
 
       // bekannt: war schon vor dem Relaunch im Pool und gilt deshalb beim ersten Start als gestellt
@@ -1002,6 +1010,7 @@
       let filteredQuestions = [];
       const filtersEl = document.getElementById("filters");
       const contentEl = document.getElementById("content");
+      const formatEl = document.getElementById("format");
       const formatLabelEl = document.getElementById("formatLabel");
       const formatHintEl = document.getElementById("formatHint");
       const questionEl = document.getElementById("question");
@@ -1025,18 +1034,15 @@
       function getPool(category) {
         if (category === "all") return allQuestions.filter((q) => q.format !== "retro");
         if (category === "favoriten") return allQuestions.filter((q) => favorites.has(q.t));
-        return allQuestions.filter((q) => q.format === category);
+        return allQuestions.filter((q) => formats[q.format].category === category);
       }
 
       function renderFilters() {
-        const categories = [
-          ["all", "Alle"],
-          ...Object.entries(formats).map(([key, f]) => [key, f.label]),
-        ];
-        if (favorites.size) categories.push(["favoriten", "♥ Favoriten"]);
+        const entries = [["all", "Alle"], ...Object.entries(categories)];
+        if (favorites.size) entries.push(["favoriten", "♥ Favoriten"]);
 
         filtersEl.innerHTML = "";
-        categories.forEach(([key, label]) => {
+        entries.forEach(([key, label]) => {
           const btn = document.createElement("button");
           btn.className = "filter-btn" + (key === currentCategory ? " active" : "");
           btn.textContent = label;
@@ -1074,8 +1080,10 @@
         setTimeout(() => {
           const q = currentQuestion();
           if (!q) return;
-          formatLabelEl.textContent = formats[q.format].label;
-          formatHintEl.textContent = formats[q.format].hint;
+          const format = formats[q.format];
+          formatEl.hidden = !format.label;
+          formatLabelEl.textContent = format.label || "";
+          formatHintEl.textContent = format.hint || "";
           questionEl.textContent = q.t;
           followupEl.textContent = q.f || "";
           followupEl.classList.remove("visible");
