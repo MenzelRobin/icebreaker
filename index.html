@@ -250,21 +250,70 @@
         margin-bottom: 24px;
       }
 
-      .question {
-        font-size: 1.375rem;
-        font-weight: 500;
-        line-height: 1.6;
-        text-align: center;
-        color: var(--text-primary);
+      .fade {
+        width: 100%;
         opacity: 0;
         transform: translateY(12px);
         transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1),
           transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
       }
 
-      .question.visible {
+      .fade.visible {
         opacity: 1;
         transform: translateY(0);
+      }
+
+      .format {
+        text-align: center;
+        margin-bottom: 20px;
+      }
+
+      .format-label {
+        display: inline-block;
+        font-size: 0.6875rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--emerald);
+        background: rgba(64, 147, 122, 0.1);
+        padding: 4px 12px;
+        border-radius: 100px;
+      }
+
+      .format-hint {
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+        margin-top: 8px;
+      }
+
+      .question {
+        font-size: 1.375rem;
+        font-weight: 500;
+        line-height: 1.6;
+        text-align: center;
+        color: var(--text-primary);
+      }
+
+      .followup {
+        display: none;
+        margin-top: 16px;
+        font-size: 1.0625rem;
+        font-style: italic;
+        line-height: 1.5;
+        text-align: center;
+        color: var(--text-secondary);
+      }
+
+      .followup.visible {
+        display: block;
+        animation: pop-in 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      @keyframes pop-in {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
       }
 
       .actions {
@@ -327,7 +376,37 @@
 
       .secondary-actions {
         display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
         gap: 4px;
+      }
+
+      .secondary-btn[hidden] {
+        display: none;
+      }
+
+      .fav-btn.active,
+      .fav-btn.active:hover {
+        color: var(--opal);
+      }
+
+      .fav-btn.active svg {
+        fill: currentColor;
+      }
+
+      .link-btn {
+        background: none;
+        border: none;
+        padding: 0;
+        font: inherit;
+        color: var(--text-muted);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+      }
+
+      .link-btn:hover {
+        color: var(--emerald);
       }
 
       .secondary-btn {
@@ -542,17 +621,18 @@
         </button>
       </header>
 
-      <div class="filters">
-        <button class="filter-btn active" data-category="all">Alle</button>
-        <button class="filter-btn" data-category="leicht">Leicht</button>
-        <button class="filter-btn" data-category="tiefgruendig">Tiefgründig</button>
-        <button class="filter-btn" data-category="team">Team</button>
-        <button class="filter-btn" data-category="retro">Retro</button>
-      </div>
+      <div class="filters" id="filters"></div>
 
       <main class="card">
         <div class="question-wrapper">
-          <p class="question" id="question"></p>
+          <div class="fade" id="content">
+            <div class="format">
+              <span class="format-label" id="formatLabel"></span>
+              <p class="format-hint" id="formatHint"></p>
+            </div>
+            <p class="question" id="question"></p>
+            <p class="followup" id="followup"></p>
+          </div>
         </div>
         <div class="actions">
           <button class="primary-btn" onclick="nextQuestion()">
@@ -563,6 +643,19 @@
             </svg>
           </button>
           <div class="secondary-actions">
+            <button class="secondary-btn" onclick="showFollowUp()" id="followBtn" hidden>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 10 20 15 15 20"/>
+                <path d="M4 4v7a4 4 0 0 0 4 4h12"/>
+              </svg>
+              <span>Nachhaken</span>
+            </button>
+            <button class="secondary-btn fav-btn" onclick="toggleFavorite()" id="favBtn">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/>
+              </svg>
+              <span>Gute Frage</span>
+            </button>
             <button class="secondary-btn" onclick="copyQuestion()" id="copyBtn">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
@@ -584,11 +677,14 @@
 
       <footer>
         <p class="counter">
-          <span id="current">1</span> von <span id="total">0</span> Fragen
+          <span id="counter"></span>
+          · <button class="link-btn" onclick="resetHistory()">Verlauf zurücksetzen</button>
         </p>
         <div class="keyboard-hint">
           <kbd>Leertaste</kbd>
-          <span>für nächste Frage</span>
+          <span>nächste Frage</span>
+          <kbd>N</kbd>
+          <span>nachhaken</span>
         </div>
       </footer>
     </div>
@@ -603,167 +699,319 @@
     <canvas id="imageCanvas" width="1200" height="630"></canvas>
 
     <script>
+      const formats = {
+        locker: { label: "Locker", hint: "Reihum, kurz und knapp." },
+        geschichte: { label: "Geschichten", hint: "Erzähl eine konkrete Situation – keine Zusammenfassung." },
+        tief: { label: "Tiefgang", hint: "Freiwillig: Wer mag, fängt an." },
+        hottake: { label: "Hot Take", hint: "Auf drei: Daumen hoch oder runter. Dann begründen zwei Gegenpositionen." },
+        entweder: { label: "Entweder–oder", hint: "Alle antworten mit einem Wort – dann wird diskutiert." },
+        show: { label: "Show & Tell", hint: "Zeigen statt erzählen – Kamera an oder Bildschirm teilen." },
+        arbeit: { label: "Wie wir arbeiten", hint: "Jede:r antwortet für sich – am besten mit Beispiel." },
+        lucoyo: { label: "Wir als lucoyo", hint: "Über uns, unsere Kund:innen und wohin wir wollen." },
+        werimteam: { label: "Wer im Team …?", hint: "Auf drei zeigen alle gleichzeitig auf eine Person. Dann: warum?" },
+        spiel: { label: "60 Sekunden", hint: "Kurzes Spiel mit Zeitlimit." },
+        retro: { label: "Retro", hint: "Zum Abschluss des Meetings." },
+      };
+
+      // bekannt: war schon vor dem Relaunch im Pool und gilt deshalb beim ersten Start als gestellt
       const questions = {
-        leicht: [
-          "Was ist dein guilty pleasure, für das du dich nicht schämst?",
-          "Welches Essen könntest du jeden Tag essen?",
-          "Wenn du ein Tier wärst, welches wärst du?",
-          "Welche Superkraft hättest du gerne für einen Tag?",
-          "Was bringt dich garantiert zum Lachen?",
-          "Was ist dein peinlichster Moment, über den du heute lachen kannst?",
-          "Welchen Promi würdest du gerne zum Abendessen einladen?",
-          "Was würdest du mit einer Million Euro machen?",
-          "Wenn du eine Zeitmaschine hättest, welche Epoche würdest du besuchen?",
-          "Was ist das Verrückteste, das du je gemacht hast?",
-          "Welcher Song bringt dich sofort in eine bestimmte Stimmung?",
-          "Was ist dein Geheimrezept für gute Laune?",
-          "Welche Serie könntest du immer wieder schauen?",
-          "Was ist dein persönlicher Comfort-Film oder Comfort-Serie und warum?",
-          "Welche drei Dinge würdest du auf eine einsame Insel mitnehmen (ohne Handy/Internet)?",
-          "Welche Fähigkeit würdest du gerne haben, wenn du sie morgen einfach 'downloaden' könntest?",
-          "Wenn dein Leben ein Film wäre, welches Genre wäre es?",
-          "Welche Farbe beschreibt deine aktuelle Stimmung?",
-          "Was ist das Ungewöhnlichste, das du besitzt?",
-          "Welche Sprache würdest du gerne sprechen?",
-          "Wenn du einen Tag unsichtbar wärst, was würdest du tun?",
-          "Du wirst nach deinem Ableben einmalig wiedergeboren und kannst komplett frei bestimmen als was. Wofür entscheidest du dich?",
-          "Wofür gibst du gerne Geld aus und schaust auch nicht zwingend auf das Preisschild?",
-          "Welche kleine 'unvernünftige' Sache würdest du sofort machen, wenn Geld keine Rolle spielt?",
-          "Wie sieht dein perfekter Morgen aus?",
-          "Wenn du morgen frei hättest und müsstest nichts erledigen: Wie sieht dein Tag aus?",
-          "Was ist deine schönste Kindheitserinnerung?",
-          "Welcher Geruch versetzt dich sofort in die Vergangenheit?",
-          "Was vermisst du am meisten aus deiner Kindheit?",
-          "Welche Erinnerung bringt dich immer zum Lächeln?",
+        locker: [
+          { t: "Welche völlig nutzlose Superkraft hättest du gern?", f: "Wie würdest du sie trotzdem sinnvoll einsetzen?" },
+          { t: "Du bekommst 500 €, die du nur für dich und nur heute ausgeben darfst. Wofür?" },
+          { t: "Feuer in der Wohnung, alle Menschen und Tiere sind sicher: Welche drei Dinge rettest du?" },
+          { t: "Welche harmlose Sache macht dich unverhältnismäßig nervös?" },
+          { t: "Welches Essen lieben alle – nur du nicht?" },
+          { t: "Was ist das beste Geschenk, das du je für 10 € oder weniger bekommen hast?" },
+          { t: "Welche App würdest du sofort löschen, wenn du dich trauen würdest?" },
+          { t: "Welchen Trend hast du komplett verpasst – und bist froh drum?" },
+          { t: "Welches Wort benutzt du viel zu oft?" },
+          { t: "Welches Ritual gehört bei dir fest zum Wochenende?" },
+          { t: "Welches Gericht kochst du, wenn du jemanden beeindrucken willst?", f: "Und was isst du, wenn niemand zuschaut?" },
+          { t: "Was ist dein guilty pleasure, für das du dich nicht schämst?", bekannt: true },
+          { t: "Welches Essen könntest du jeden Tag essen?", f: "Und welches würdest du nie wieder anrühren?", bekannt: true },
+          { t: "Was bringt dich garantiert zum Lachen?", bekannt: true },
+          { t: "Was ist dein peinlichster Moment, über den du heute lachen kannst?", bekannt: true },
+          { t: "Welche Person (real oder fiktiv) würdest du gerne mal einen Abend lang ausfragen?", f: "Was wäre deine erste Frage?", bekannt: true },
+          { t: "Welcher Song bringt dich sofort in eine bestimmte Stimmung?", bekannt: true },
+          { t: "Was ist dein persönlicher Comfort-Film oder deine Comfort-Serie – und warum?", bekannt: true },
+          { t: "Welche Fähigkeit würdest du gerne haben, wenn du sie morgen einfach 'downloaden' könntest?", bekannt: true },
+          { t: "Wenn dein Leben ein Film wäre, welches Genre wäre es?", f: "Und wer spielt dich?", bekannt: true },
+          { t: "Was ist das Ungewöhnlichste, das du besitzt?", bekannt: true },
+          { t: "Welche Sprache würdest du gerne sprechen?", bekannt: true },
+          { t: "Du wirst nach deinem Ableben einmalig wiedergeboren und kannst komplett frei bestimmen als was. Wofür entscheidest du dich?", bekannt: true },
+          { t: "Wofür gibst du gerne Geld aus, ohne aufs Preisschild zu schauen?", bekannt: true },
+          { t: "Wie sieht dein perfekter Morgen aus?", bekannt: true },
+          { t: "Wenn du morgen frei hättest und nichts erledigen müsstest: Wie sieht dein Tag aus?", bekannt: true },
+          { t: "Was ist deine schönste Kindheitserinnerung?", bekannt: true },
+          { t: "Welcher Geruch versetzt dich sofort in die Vergangenheit?", bekannt: true },
+          { t: "Was ist das Verrückteste, das du je gemacht hast?", f: "Würdest du es wieder tun?", bekannt: true },
+          { t: "Wenn du ein Jahr lang ein Projekt verfolgen müsstest: Was würdest du bauen, lernen oder erschaffen?", bekannt: true },
+          { t: "Welche Sache hast du dieses Jahr zum ersten Mal gemacht?", bekannt: true },
+          { t: "Was ist das Interessanteste, das du in letzter Zeit gelernt hast?", bekannt: true },
+          { t: "Wenn du einen anderen Beruf hättest, welcher wäre es?", bekannt: true },
+          { t: "Was würdest du mit einem Jahr Auszeit machen?", bekannt: true },
+          { t: "Welches Land oder welche Stadt möchtest du unbedingt noch besuchen?", bekannt: true },
+          { t: "Was steht auf deiner Löffelliste ganz oben?", bekannt: true },
+          { t: "Welches Hobby hast du aufgegeben, das du wieder anfangen möchtest?", bekannt: true },
+          { t: "Welcher kleine Luxus ist für dich unverzichtbar?", bekannt: true },
+          { t: "Welches Buch hat dein Denken verändert?", bekannt: true },
+          { t: "Was möchtest du unbedingt noch lernen?", bekannt: true },
         ],
-        tiefgruendig: [
-          "Gibt es etwas, von dem du schon lange träumst es zu tun? Was hält dich bisher davon ab?",
-          "Was war das Hilfreichste, das du in letzter Zeit gelernt hast?",
-          "Was tust du regelmäßig und immer wieder, obwohl es dir absolut nicht gefällt?",
-          "Was ist das Beste daran, du zu sein?",
-          "Was tust du, um dich selbst glücklich zu machen?",
-          "Wo möchtest du im Leben stehen, wenn du deinen nächsten runden Geburtstag erreichst?",
-          "Du kannst einen Tag in deinem Leben nochmal leben. Welchen Tag wählst du aus?",
-          "Woran merkst du, dass du dich bei jemandem wirklich wohlfühlst?",
-          "Welche kleine Sache macht deinen Alltag sofort besser?",
-          "Was ist eine Meinung, die du früher hattest, aber inzwischen komplett geändert hast?",
-          "Was war dein letzter Moment, in dem du richtig stolz auf dich warst?",
-          "Welche Gewohnheit würdest du gerne loswerden – und warum?",
-          "Was ist etwas, das dich gerade neugierig macht?",
-          "Welche Entscheidung hat dein Leben stärker beeinflusst, als du damals gedacht hast?",
-          "Was ist ein Kompliment, an das du dich bis heute erinnerst?",
-          "Was ist etwas, das du dir als Kind für Erwachsene anders vorgestellt hast?",
-          "Welche Aktivität bringt dich am schnellsten in einen Flow?",
-          "Worüber könntest du 20 Minuten reden, ohne dich vorbereiten zu müssen?",
-          "Was ist ein Satz, der dich in schwierigen Momenten erdet?",
-          "Was bedeutet für dich ein erfülltes Leben?",
-          "Welche Eigenschaft an dir magst du am meisten?",
-          "Was würdest du tun, wenn du wüsstest, dass du nicht scheitern kannst?",
-          "Welchen Wert hast du von deinen Eltern übernommen, der dir wichtig ist?",
-          "Wann hast du zuletzt etwas Neues über dich selbst gelernt?",
-          "Was macht dich einzigartig?",
-          "Wofür bist du in deinem Leben am dankbarsten?",
-          "Was war der beste Ratschlag, den du je bekommen hast?",
-          "Was bedeutet Glück für dich?",
-          "Wovor hast du am meisten Angst?",
-          "Was gibt deinem Leben Sinn?",
-          "Wann hast du dich zuletzt richtig lebendig gefühlt?",
-          "Welche Frage stellst du dir selbst am häufigsten?",
-          "Was hält dich nachts manchmal wach?",
-          "Was ist das Wichtigste im Leben?",
-          "Was war die schwierigste Entscheidung, die du je treffen musstest?",
-          "Welchen Fehler würdest du nicht noch einmal machen?",
-          "Was hast du durch eine Niederlage gelernt?",
-          "Welche Angst hast du überwunden?",
-          "Was war dein größter Aha-Moment?",
-          "Welche Herausforderung hat dich am meisten wachsen lassen?",
-          "Was würdest du deinem jüngeren Ich raten?",
-          "Welchen Rat ignorierst du immer wieder, obwohl du weißt, dass er stimmt?",
-          "Welches Erlebnis hat dich geprägt?",
+        geschichte: [
+          { t: "Welche Geschichte erzählt deine Familie immer wieder über dich?", f: "Stimmt sie überhaupt?" },
+          { t: "Welchen Job hattest du mal, von dem hier noch niemand weiß?", f: "Was hast du dort gelernt, das du heute noch nutzt?" },
+          { t: "Was war dein erstes selbstverdientes Geld – und wofür ging es drauf?" },
+          { t: "Welche Regel gab es bei dir zu Hause, die du heute absurd findest?", f: "Hältst du dich trotzdem noch dran?" },
+          { t: "Wovon bist du Nerd, ohne dass man es dir ansieht?", f: "Was ist das Nerdigste, das du darüber weißt?" },
+          { t: "Was hast du dir komplett allein mit YouTube beigebracht?" },
+          { t: "Was war in einem früheren Job völlig normal, das hier undenkbar wäre?" },
+          { t: "Welche kleine Notlüge ist dir mal komplett entglitten?" },
+          { t: "Wann warst du zuletzt richtig schlecht in etwas – und hattest trotzdem Spaß?" },
+          { t: "Was hat dich zuletzt unerwartet berührt – ein Film, ein Song, ein Moment?" },
+          { t: "Welcher Moment dieser Woche war besser, als er hätte sein müssen?" },
+          { t: "Welcher Gegenstand begleitet dich schon am längsten?", f: "Wie hat er alle Umzüge überlebt?" },
+          { t: "Was ist die beste Reise-Panne, die du je erlebt hast?", f: "Wie ging's aus?" },
+          { t: "Wann hast du zuletzt einer fremden Person geholfen – oder sie dir?" },
+          { t: "Was ist das Mutigste, das du in den letzten zwölf Monaten gemacht hast?" },
+          { t: "Welche Begegnung mit einer fremden Person ist dir bis heute im Kopf geblieben?" },
+          { t: "Was hast du mal gewonnen?", f: "Und was hast du damit gemacht?" },
         ],
-        team: [
-          "Wenn du ein Jahr lang ein Projekt verfolgen müsstest: Was würdest du bauen, lernen oder erschaffen?",
-          "Welche Person (real oder fiktiv) würdest du gerne mal einen Abend lang ausfragen?",
-          "Welche Sache hast du dieses Jahr zum ersten Mal gemacht?",
-          "Was ist das Interessanteste, das du in letzter Zeit gelernt hast?",
-          "Wie zeigst du Menschen, dass sie dir wichtig sind?",
-          "Welche Eigenschaft schätzt du am meisten an deinen Freunden?",
-          "Was ist das Schönste, das jemand jemals für dich getan hat?",
-          "Wie definierst du echte Freundschaft?",
-          "Welche Person hat dein Leben am meisten beeinflusst?",
-          "Was macht für dich ein gutes Gespräch aus?",
-          "Welche kleine Geste bedeutet dir besonders viel?",
-          "Woran erkennst du, dass du jemandem vertrauen kannst?",
-          "Wenn du in 10 Jahren auf heute zurückschaust, was wäre das Wichtigste, das du erreicht hättest?",
-          "Welchen Traum hast du aufgegeben, den du eigentlich noch verwirklichen möchtest?",
-          "Welches Abenteuer steht noch auf deiner Liste?",
-          "Was möchtest du unbedingt noch lernen?",
-          "Wenn du einen anderen Beruf hättest, welcher wäre es?",
-          "Was würdest du mit einem Jahr Auszeit machen?",
-          "Welches Land oder welche Stadt möchtest du unbedingt noch besuchen?",
-          "Wann fühlst du dich bei der Arbeit am erfülltesten?",
-          "Was würdest du tun, wenn du nicht arbeiten müsstest?",
-          "Welche Fähigkeit hat dir beruflich am meisten geholfen?",
-          "Was bedeutet Erfolg für dich?",
-          "Worauf bist du beruflich am meisten stolz?",
-          "Wie trennst du Arbeit und Privatleben?",
-          "Was motiviert dich, jeden Tag aufzustehen?",
-          "Wie gehst du mit Stress um?",
-          "Wie findest du Motivation in schwierigen Zeiten?",
-          "Wie gehst du mit Kritik um?",
-          "Welches Buch hat dein Denken verändert?",
-          "Worüber könntest du stundenlang reden?",
-          "Welches Hobby hast du aufgegeben, das du wieder anfangen möchtest?",
-          "Was würdest du gerne erschaffen, wenn du keine Angst vor dem Scheitern hättest?",
-          "Was inspiriert dich kreativ?",
-          "Welches Ritual hilft dir durch stressige Zeiten?",
-          "Wie tankst du Energie auf, wenn du erschöpft bist?",
-          "Welche Gewohnheit hat dein Leben verbessert?",
-          "Wie belohnst du dich nach einer schwierigen Aufgabe?",
-          "Welcher kleine Luxus ist für dich unverzichtbar?",
-          "Was steht auf deiner Löffelliste ganz oben?",
+        tief: [
+          { t: "Was hast du dieses Jahr losgelassen?", f: "Was hat dir dabei geholfen?" },
+          { t: "Was tust du heute ganz selbstverständlich, das dein Ich von vor fünf Jahren überraschen würde?" },
+          { t: "Welche Rolle spielst du in deinem Freundeskreis – und wärst du gern mal eine andere?" },
+          { t: "Wofür hast du dir in letzter Zeit zu wenig Zeit genommen?" },
+          { t: "Wo bist du mit dir selbst strenger als mit anderen?" },
+          { t: "Wen solltest du mal wieder anrufen?", f: "Was hält dich davon ab, es heute zu tun?" },
+          { t: "Worauf freust du dich gerade, obwohl es noch weit weg ist?" },
+          { t: "Was hat dich zuletzt mehr Energie gekostet, als es wert war?" },
+          { t: "Wie sollen sich Menschen nach einem Gespräch mit dir fühlen?" },
+          { t: "Was hast du dieses Jahr gemacht, das dir in 20 Jahren noch wichtig sein wird?" },
+          { t: "Welche Entscheidung schiebst du gerade vor dir her?", f: "Was bräuchtest du, um sie zu treffen?" },
+          { t: "Wann hast du zuletzt um Hilfe gebeten – und wie war das?" },
+          { t: "Gibt es etwas, von dem du schon lange träumst es zu tun? Was hält dich bisher davon ab?", f: "Was wäre der allererste, kleinste Schritt?", bekannt: true },
+          { t: "Was war das Hilfreichste, das du in letzter Zeit gelernt hast?", bekannt: true },
+          { t: "Was tust du regelmäßig, obwohl es dir absolut nicht gefällt?", bekannt: true },
+          { t: "Wo möchtest du im Leben stehen, wenn du deinen nächsten runden Geburtstag erreichst?", bekannt: true },
+          { t: "Du kannst einen Tag in deinem Leben nochmal leben. Welchen Tag wählst du aus?", bekannt: true },
+          { t: "Woran merkst du, dass du dich bei jemandem wirklich wohlfühlst?", bekannt: true },
+          { t: "Welche kleine Sache macht deinen Alltag sofort besser?", bekannt: true },
+          { t: "Was ist eine Meinung, die du früher hattest, aber inzwischen komplett geändert hast?", f: "Was hat dich umgestimmt?", bekannt: true },
+          { t: "Was war dein letzter Moment, in dem du richtig stolz auf dich warst?", bekannt: true },
+          { t: "Welche Gewohnheit würdest du gerne loswerden – und warum?", bekannt: true },
+          { t: "Was ist etwas, das dich gerade neugierig macht?", bekannt: true },
+          { t: "Welche Entscheidung hat dein Leben stärker beeinflusst, als du damals gedacht hast?", bekannt: true },
+          { t: "Was ist ein Kompliment, an das du dich bis heute erinnerst?", bekannt: true },
+          { t: "Was ist etwas, das du dir als Kind für Erwachsene anders vorgestellt hast?", bekannt: true },
+          { t: "Welche Aktivität bringt dich am schnellsten in einen Flow?", bekannt: true },
+          { t: "Worüber könntest du 20 Minuten reden, ohne dich vorbereiten zu müssen?", bekannt: true },
+          { t: "Was ist ein Satz, der dich in schwierigen Momenten erdet?", bekannt: true },
+          { t: "Welche Eigenschaft an dir magst du am meisten?", bekannt: true },
+          { t: "Was würdest du tun, wenn du wüsstest, dass du nicht scheitern kannst?", bekannt: true },
+          { t: "Welchen Wert hast du von deinen Eltern übernommen, der dir wichtig ist?", bekannt: true },
+          { t: "Wann hast du zuletzt etwas Neues über dich selbst gelernt?", bekannt: true },
+          { t: "Wofür bist du in deinem Leben am dankbarsten?", bekannt: true },
+          { t: "Was war der beste Ratschlag, den du je bekommen hast?", bekannt: true },
+          { t: "Wann hast du dich zuletzt richtig lebendig gefühlt?", bekannt: true },
+          { t: "Welche Frage stellst du dir selbst am häufigsten?", bekannt: true },
+          { t: "Was hält dich nachts manchmal wach?", bekannt: true },
+          { t: "Was war die schwierigste Entscheidung, die du je treffen musstest?", bekannt: true },
+          { t: "Welchen Fehler würdest du nicht noch einmal machen?", bekannt: true },
+          { t: "Was hast du durch eine Niederlage gelernt?", bekannt: true },
+          { t: "Welche Angst hast du überwunden?", bekannt: true },
+          { t: "Was war dein größter Aha-Moment?", bekannt: true },
+          { t: "Welche Herausforderung hat dich am meisten wachsen lassen?", bekannt: true },
+          { t: "Was würdest du deinem jüngeren Ich raten?", bekannt: true },
+          { t: "Welchen Rat ignorierst du immer wieder, obwohl du weißt, dass er stimmt?", bekannt: true },
+          { t: "Wie zeigst du Menschen, dass sie dir wichtig sind?", bekannt: true },
+          { t: "Was ist das Schönste, das jemand jemals für dich getan hat?", bekannt: true },
+          { t: "Welche Person hat dein Leben am meisten beeinflusst?", bekannt: true },
+          { t: "Was macht für dich ein gutes Gespräch aus?", bekannt: true },
+          { t: "Wenn du in 10 Jahren auf heute zurückschaust, was wäre das Wichtigste, das du erreicht hättest?", bekannt: true },
+        ],
+        hottake: [
+          { t: "Sprachnachrichten sind eine Zumutung." },
+          { t: "Die meisten Filme wären mit 90 Minuten besser." },
+          { t: "Inbox Zero ist Zeitverschwendung." },
+          { t: "Nach 18 Uhr sollte niemand mehr Arbeitsnachrichten lesen." },
+          { t: "Emojis gehören in professionelle Kommunikation." },
+          { t: "Urlaub ohne Plan ist der beste Urlaub." },
+          { t: "Brunch ist das überbewertetste Essen." },
+          { t: "Montag ist eigentlich ein guter Tag." },
+          { t: "Frühaufsteher:innen sind nicht produktiver – nur früher müde." },
+          { t: "Ein aufgeräumter Schreibtisch wird überschätzt." },
+          { t: "Serien sollten wieder wöchentlich erscheinen statt alle Folgen auf einmal." },
+          { t: "Socken in Sandalen sind völlig in Ordnung." },
+          { t: "Wer kocht, muss nicht abspülen." },
+          { t: "Ein Meeting ohne Agenda sollte automatisch abgesagt werden." },
+          { t: "Ein kurzes Telefonat ist effizienter als jeder Chat." },
+          { t: "Welche Meinung vertrittst du, bei der dir fast alle widersprechen?", f: "Hat dich schon mal jemand fast umgestimmt?" },
+        ],
+        entweder: [
+          { t: "Ein Jahr nur Remote oder nur Büro?" },
+          { t: "Ein Meeting zu viel oder eine Info zu wenig?" },
+          { t: "Vier Tage à 10 Stunden oder fünf Tage à 8 Stunden?" },
+          { t: "Alle deine Gedanken laut oder alle deine Browser-Tabs öffentlich?" },
+          { t: "Für immer 22 Grad oder echte Jahreszeiten?" },
+          { t: "Immer 10 Minuten zu früh oder immer 5 Minuten zu spät?" },
+          { t: "Lieblingsserie nochmal neu entdecken oder eine neue, perfekte Serie?" },
+          { t: "Mit Tieren sprechen oder alle Sprachen der Welt?" },
+          { t: "Eine Woche ohne Handy oder eine Woche ohne Menschen?" },
+          { t: "Nie wieder Kaffee oder nie wieder Musik bei der Arbeit?" },
+          { t: "Perfekt aufgeräumt oder kreatives Chaos?" },
+          { t: "Telefonat oder Sprachnachricht?" },
+          { t: "Alles bis ins Detail planen oder komplett spontan?" },
+          { t: "Berühmt, aber pleite – oder reich, aber unbekannt?" },
+          { t: "Immer die ehrliche Wahrheit hören oder immer nur Nettes?" },
+        ],
+        show: [
+          { t: "Zeig einen Gegenstand in Armlänge und erzähl seine Geschichte." },
+          { t: "Zeig das letzte Foto in deiner Galerie, das du zeigen magst. Was ist da passiert?" },
+          { t: "Zeig deinen Homescreen. Was verrät er über dich?" },
+          { t: "Öffne deine Notizen-App: Was ist die seltsamste Notiz darin?", f: "Weißt du noch, was sie bedeutet?" },
+          { t: "Spiel 10 Sekunden von dem Song an, den du zuletzt gehört hast." },
+          { t: "Zeig etwas, das du selbst gemacht hast – gekocht, gebaut, gemalt oder repariert." },
+          { t: "Zeig den Blick aus deinem Fenster – und erzähl, was man darauf nicht sieht." },
+          { t: "Zeig dein meistgenutztes Emoji. Warum ausgerechnet das?" },
+          { t: "Was ist der älteste Gegenstand, den du gerade in Reichweite hast?" },
+          { t: "Zeig eine Tasse, die eine Geschichte hat." },
+          { t: "Zeig dein liebstes Foto aus dem letzten Urlaub." },
+        ],
+        arbeit: [
+          { t: "Woran merkt man, dass du gestresst bist – und was hilft dir dann wirklich?", f: "Und was hilft auf keinen Fall?" },
+          { t: "Zu welcher Tageszeit bist du am klügsten?", f: "Wie schützt du diese Zeit?" },
+          { t: "Wie gibt man dir Feedback so, dass es wirklich ankommt?" },
+          { t: "Zu welchem Thema darf dich jede:r jederzeit fragen?" },
+          { t: "Welche Aufgabe machst du heimlich gern, die andere eher nervt?" },
+          { t: "Welche Aufgabe schiebst du immer vor dir her – und warum eigentlich?" },
+          { t: "Was kannst du, das du hier noch nie gebraucht hast?" },
+          { t: "Was würdest du gern von jemandem hier im Team lernen?", f: "Hast du die Person schon mal gefragt?" },
+          { t: "Was ist deine liebste ungeschriebene Regel bei uns?" },
+          { t: "Was sollte jede neue Person in ihrer ersten Woche über dich wissen?" },
+          { t: "Welches Missverständnis über dich passiert öfter?" },
+          { t: "Wann hat dir zuletzt jemand aus dem Team geholfen – vielleicht ohne es zu merken?" },
+          { t: "Welche Gewohnheit hast du dir von jemandem hier abgeschaut?" },
+          { t: "Wie sieht für dich ein richtig guter Arbeitstag aus – von morgens bis abends?" },
+          { t: "Lieber schriftlich oder kurz anrufen: Wie bekommst du Fragen am liebsten gestellt?" },
+          { t: "Was ist dein bester Produktivitäts-Trick, der eigentlich peinlich simpel ist?" },
+          { t: "Wann fühlst du dich bei der Arbeit am erfülltesten?", bekannt: true },
+          { t: "Welche Fähigkeit hat dir beruflich am meisten geholfen?", bekannt: true },
+          { t: "Was bedeutet Erfolg für dich?", bekannt: true },
+          { t: "Worauf bist du beruflich am meisten stolz?", bekannt: true },
+          { t: "Wie trennst du Arbeit und Privatleben?", bekannt: true },
+          { t: "Wie gehst du mit Kritik um?", bekannt: true },
+          { t: "Wie tankst du Energie auf, wenn du erschöpft bist?", bekannt: true },
+          { t: "Wie belohnst du dich nach einer schwierigen Aufgabe?", bekannt: true },
+        ],
+        lucoyo: [
+          { t: "Welcher Moment mit Kund:innen ist dir zuletzt hängengeblieben?", f: "Was können wir daraus lernen?" },
+          { t: "Welchen Moment aus der lucoyo-Geschichte sollte jede neue Person kennen?" },
+          { t: "Welcher kleine Erfolg ist in letzter Zeit untergegangen und verdient Applaus?" },
+          { t: "2030 erscheint ein großer Artikel über uns. Wie lautet die Schlagzeile?" },
+          { t: "Welchen Prozess würdest du sofort abschaffen, wenn du dürftest?", f: "Was müsste passieren, damit wir es wirklich tun?" },
+          { t: "Was hat dich überrascht, als du hier angefangen hast?" },
+          { t: "Wie erklärst du auf einer Party, was du arbeitest – und wie reagieren die Leute?" },
+          { t: "Wir haben 10.000 €, nur fürs Team, auszugeben bis Freitag. Was machen wir?" },
+          { t: "Was machen wir besser als jede Firma, in der du vorher warst?" },
+          { t: "Was ist die beste Entscheidung, die wir als Firma je getroffen haben?" },
+          { t: "Wenn lucoyo eine Person wäre: Welche liebenswerte Macke hätte sie?" },
+          { t: "Woran würdest du arbeiten, wenn du einen Monat lang völlig frei an irgendetwas für lucoyo bauen dürftest?" },
+          { t: "Welche Rückmeldung von Kund:innen würdest du dir am liebsten einrahmen?" },
+          { t: "Was sollen wir in einem Jahr anders machen als heute?" },
+          { t: "Pre-Mortem: Es ist 2028 und etwas ist richtig schiefgegangen. Was war es am wahrscheinlichsten?", f: "Was können wir heute schon dagegen tun?" },
+        ],
+        werimteam: [
+          { t: "Wer im Team würde die Zombie-Apokalypse am längsten überleben?" },
+          { t: "Wer im Team wäre die beste Reiseleitung?" },
+          { t: "Wer im Team hätte die beste Talkshow – und worüber?" },
+          { t: "Wer im Team hat heimlich das beste Allgemeinwissen?" },
+          { t: "Wen aus dem Team rufst du an, wenn du um 2 Uhr nachts mit dem Auto liegenbleibst?" },
+          { t: "Wer im Team würde eine Kochshow gewinnen?" },
+          { t: "Wer im Team hat den besten Musikgeschmack?" },
+          { t: "Wer im Team würde am ehesten spontan auswandern?" },
+          { t: "Mit wem aus dem Team würdest du in einen Escape Room gehen?" },
+          { t: "Wer im Team bringt dich am zuverlässigsten zum Lachen?" },
+          { t: "Wer im Team würde die beste spontane Rede auf deiner Feier halten?" },
+        ],
+        spiel: [
+          { t: "Erklär in 60 Sekunden etwas, worin du Expert:in bist – so, dass alle es verstehen." },
+          { t: "Zwei Wahrheiten, eine Lüge – aber nur über die letzten 12 Monate." },
+          { t: "Deine Woche in drei Emojis. Die anderen raten die Geschichte dahinter." },
+          { t: "Pitch in 30 Sekunden eine Empfehlung: Podcast, Rezept oder Tool. Danach stimmt das Team ab." },
+          { t: "Findet in 2 Minuten etwas, das ihr alle gemeinsam habt – aber nichts Offensichtliches." },
+          { t: "Schätzrunde: Wie viele Browser-Tabs hast du gerade offen? Erst schätzen, dann zählen." },
+          { t: "Fass deinen Job in genau fünf Wörtern zusammen." },
+          { t: "Ein Satz, eine wahre Geschichte – beginnend mit „Ich hätte nie gedacht, dass …“" },
+          { t: "Reihum ein Wort: Erzählt gemeinsam die Geschichte unseres nächsten Team-Ausflugs." },
+          { t: "Schätzrunde: Wie viele ungelesene Mails hast du gerade? Wer liegt am nächsten dran?" },
+          { t: "Beschreib deinen Lieblingsfilm so schlecht wie möglich. Die anderen raten." },
         ],
         retro: [
-          "Was hat uns heute gefehlt?",
-          "Was macht dich glücklich in unserem Team zu arbeiten?",
-          "Welches Bedürfnis ist heute zu kurz gekommen?",
-          "Gibt es noch etwas, das dir auf dem Herzen liegt?",
-          "Wie hat sich das Meeting heute für dich angefühlt?",
-          "Was nehme ich heute zwischenmenschlich mit?",
-          "Was hat euch heute besonders gut gefallen am Meeting?",
-          "Was würde eine außenstehende Person zu unserem Meeting heute sagen?",
-          "Was hättest du dir heute anders gewünscht und warum?",
-          "Was fandest du heute gut/schlecht, was möchtest du das nächste Mal besser machen?",
-          "Was hat dich heute überrascht?",
-          "Wo waren wir heute als Team besonders effektiv?",
-          "Was hat unsere Zusammenarbeit heute einfacher gemacht?",
-          "Wo haben wir heute unnötig Energie verloren?",
-          "Welche Entscheidung hätte schneller getroffen werden können?",
-          "Was sollten wir beim nächsten Meeting unbedingt wieder genauso machen?",
-          "Was sollten wir beim nächsten Mal bewusst anders ausprobieren?",
-          "Wann hast du dich heute besonders gehört oder verstanden gefühlt?",
-          "Wo hätten wir mutiger sein können?",
-          "Wenn wir nur eine Sache aus diesem Meeting verbessern dürften, welche wäre es?",
+          { t: "Was hat uns heute gefehlt?" },
+          { t: "Was macht dich glücklich in unserem Team zu arbeiten?" },
+          { t: "Welches Bedürfnis ist heute zu kurz gekommen?" },
+          { t: "Gibt es noch etwas, das dir auf dem Herzen liegt?" },
+          { t: "Wie hat sich das Meeting heute für dich angefühlt?" },
+          { t: "Was nehme ich heute zwischenmenschlich mit?" },
+          { t: "Was hat euch heute besonders gut gefallen am Meeting?" },
+          { t: "Was würde eine außenstehende Person zu unserem Meeting heute sagen?" },
+          { t: "Was hättest du dir heute anders gewünscht und warum?" },
+          { t: "Was fandest du heute gut/schlecht, was möchtest du das nächste Mal besser machen?" },
+          { t: "Was hat dich heute überrascht?" },
+          { t: "Wo waren wir heute als Team besonders effektiv?" },
+          { t: "Was hat unsere Zusammenarbeit heute einfacher gemacht?" },
+          { t: "Wo haben wir heute unnötig Energie verloren?" },
+          { t: "Welche Entscheidung hätte schneller getroffen werden können?" },
+          { t: "Was sollten wir beim nächsten Meeting unbedingt wieder genauso machen?" },
+          { t: "Was sollten wir beim nächsten Mal bewusst anders ausprobieren?" },
+          { t: "Wann hast du dich heute besonders gehört oder verstanden gefühlt?" },
+          { t: "Wo hätten wir mutiger sein können?" },
+          { t: "Wenn wir nur eine Sache aus diesem Meeting verbessern dürften, welche wäre es?" },
         ],
       };
 
+      const allQuestions = Object.entries(questions).flatMap(([format, list]) =>
+        list.map((q) => ({ ...q, format }))
+      );
+
+      const STORAGE_ASKED = "lucoyo-icebreaker-asked";
+      const STORAGE_FAVS = "lucoyo-icebreaker-favorites";
+
+      function loadSet(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (raw) return new Set(JSON.parse(raw));
+        } catch {}
+        return new Set(fallback);
+      }
+
+      function saveSet(key, set) {
+        localStorage.setItem(key, JSON.stringify([...set]));
+      }
+
+      const asked = loadSet(
+        STORAGE_ASKED,
+        allQuestions.filter((q) => q.bekannt).map((q) => q.t)
+      );
+      const favorites = loadSet(STORAGE_FAVS, []);
+      saveSet(STORAGE_ASKED, asked);
+
       let currentCategory = "all";
       let currentIndex = 0;
+      let pool = [];
       let filteredQuestions = [];
+      const filtersEl = document.getElementById("filters");
+      const contentEl = document.getElementById("content");
+      const formatLabelEl = document.getElementById("formatLabel");
+      const formatHintEl = document.getElementById("formatHint");
       const questionEl = document.getElementById("question");
-      const currentEl = document.getElementById("current");
-      const totalEl = document.getElementById("total");
+      const followupEl = document.getElementById("followup");
+      const followBtn = document.getElementById("followBtn");
+      const favBtn = document.getElementById("favBtn");
+      const counterEl = document.getElementById("counter");
       const toast = document.getElementById("toast");
       const toastMessage = document.getElementById("toastMessage");
       const copyBtn = document.getElementById("copyBtn");
-
-      function getAllQuestions() {
-        return [
-          ...questions.leicht,
-          ...questions.tiefgruendig,
-          ...questions.team,
-        ];
-      }
 
       function shuffle(array) {
         const arr = [...array];
@@ -774,35 +1022,109 @@
         return arr;
       }
 
-      function filterQuestions(category) {
-        currentCategory = category;
-        if (category === "all") {
-          filteredQuestions = shuffle(getAllQuestions());
-        } else {
-          filteredQuestions = shuffle([...questions[category]]);
-        }
-        currentIndex = 0;
-        totalEl.textContent = filteredQuestions.length;
-        displayQuestion();
+      function getPool(category) {
+        if (category === "all") return allQuestions.filter((q) => q.format !== "retro");
+        if (category === "favoriten") return allQuestions.filter((q) => favorites.has(q.t));
+        return allQuestions.filter((q) => q.format === category);
+      }
 
-        document.querySelectorAll(".filter-btn").forEach((btn) => {
-          btn.classList.toggle("active", btn.dataset.category === category);
+      function renderFilters() {
+        const categories = [
+          ["all", "Alle"],
+          ...Object.entries(formats).map(([key, f]) => [key, f.label]),
+        ];
+        if (favorites.size) categories.push(["favoriten", "♥ Favoriten"]);
+
+        filtersEl.innerHTML = "";
+        categories.forEach(([key, label]) => {
+          const btn = document.createElement("button");
+          btn.className = "filter-btn" + (key === currentCategory ? " active" : "");
+          btn.textContent = label;
+          btn.addEventListener("click", () => filterQuestions(key));
+          filtersEl.appendChild(btn);
         });
       }
 
+      function filterQuestions(category) {
+        currentCategory = category;
+        pool = getPool(category);
+        filteredQuestions = [
+          ...shuffle(pool.filter((q) => !asked.has(q.t))),
+          ...shuffle(pool.filter((q) => asked.has(q.t))),
+        ];
+        currentIndex = 0;
+        renderFilters();
+        displayQuestion();
+      }
+
+      function currentQuestion() {
+        return filteredQuestions[currentIndex];
+      }
+
+      function updateCounter() {
+        const fresh = pool.filter((q) => !asked.has(q.t)).length;
+        counterEl.textContent = fresh
+          ? `Noch ${fresh} von ${pool.length} Fragen neu`
+          : `Alle ${pool.length} Fragen gestellt – ab jetzt Wiederholungen`;
+      }
+
       function displayQuestion() {
-        questionEl.classList.remove("visible");
+        contentEl.classList.remove("visible");
 
         setTimeout(() => {
-          questionEl.textContent = filteredQuestions[currentIndex];
-          currentEl.textContent = currentIndex + 1;
-          questionEl.classList.add("visible");
+          const q = currentQuestion();
+          if (!q) return;
+          formatLabelEl.textContent = formats[q.format].label;
+          formatHintEl.textContent = formats[q.format].hint;
+          questionEl.textContent = q.t;
+          followupEl.textContent = q.f || "";
+          followupEl.classList.remove("visible");
+          followBtn.hidden = !q.f;
+          favBtn.classList.toggle("active", favorites.has(q.t));
+          updateCounter();
+          contentEl.classList.add("visible");
         }, 200);
       }
 
       function nextQuestion() {
+        const q = currentQuestion();
+        if (q) {
+          asked.add(q.t);
+          saveSet(STORAGE_ASKED, asked);
+        }
         currentIndex = (currentIndex + 1) % filteredQuestions.length;
         displayQuestion();
+      }
+
+      function showFollowUp() {
+        if (currentQuestion()?.f) followupEl.classList.add("visible");
+      }
+
+      function toggleFavorite() {
+        const q = currentQuestion();
+        if (!q) return;
+        if (favorites.has(q.t)) {
+          favorites.delete(q.t);
+          showToast("Aus Favoriten entfernt");
+        } else {
+          favorites.add(q.t);
+          showToast("Als Favorit gemerkt");
+        }
+        saveSet(STORAGE_FAVS, favorites);
+        favBtn.classList.toggle("active", favorites.has(q.t));
+        if (currentCategory === "favoriten" && !favorites.size) {
+          filterQuestions("all");
+        } else {
+          renderFilters();
+        }
+      }
+
+      function resetHistory() {
+        if (!confirm("Verlauf zurücksetzen? Danach gelten alle Fragen wieder als neu.")) return;
+        asked.clear();
+        saveSet(STORAGE_ASKED, asked);
+        filterQuestions(currentCategory);
+        showToast("Verlauf zurückgesetzt");
       }
 
       function showToast(message) {
@@ -814,7 +1136,7 @@
       }
 
       function copyQuestion() {
-        const text = filteredQuestions[currentIndex];
+        const text = currentQuestion().t;
         navigator.clipboard.writeText(text).then(() => {
           copyBtn.classList.add("copied");
           showToast("Kopiert!");
@@ -827,7 +1149,7 @@
       function generateImage() {
         const canvas = document.getElementById("imageCanvas");
         const ctx = canvas.getContext("2d");
-        const text = filteredQuestions[currentIndex];
+        const text = currentQuestion().t;
 
         // Clean white background
         ctx.fillStyle = "#FFFFFF";
@@ -929,18 +1251,15 @@
       function init() {
         initTheme();
         filterQuestions("all");
-
-        document.querySelectorAll(".filter-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            filterQuestions(btn.dataset.category);
-          });
-        });
       }
 
       document.addEventListener("keydown", (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.code === "Space" || e.code === "Enter" || e.code === "ArrowRight") {
           e.preventDefault();
           nextQuestion();
+        } else if (e.code === "KeyN") {
+          showFollowUp();
         }
       });
 
