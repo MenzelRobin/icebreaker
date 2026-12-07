@@ -1024,7 +1024,7 @@
       const favorites = loadSet(STORAGE_FAVS, []);
       saveSet(STORAGE_ASKED, asked);
 
-      let currentCategory = "all";
+      let currentCategory = "leicht";
       let currentIndex = 0;
       let pool = [];
       let filteredQuestions = [];
@@ -1052,13 +1052,12 @@
       }
 
       function getPool(category) {
-        if (category === "all") return allQuestions.filter((q) => q.format !== "retro");
         if (category === "favoriten") return allQuestions.filter((q) => favorites.has(q.t));
         return allQuestions.filter((q) => formats[q.format].category === category);
       }
 
       function renderFilters() {
-        const entries = [["all", "Alle"], ...Object.entries(categories)];
+        const entries = Object.entries(categories);
         if (favorites.size) entries.push(["favoriten", "♥ Favoriten"]);
 
         filtersEl.innerHTML = "";
@@ -1141,7 +1140,7 @@
         saveSet(STORAGE_FAVS, favorites);
         favBtn.classList.toggle("active", favorites.has(q.t));
         if (currentCategory === "favoriten" && !favorites.size) {
-          filterQuestions("all");
+          filterQuestions("leicht");
         } else {
           renderFilters();
         }
@@ -1174,88 +1173,160 @@
         });
       }
 
-      function generateImage() {
-        const canvas = document.getElementById("imageCanvas");
-        const ctx = canvas.getContext("2d");
-        const text = currentQuestion().t;
-
-        // Clean white background
-        ctx.fillStyle = "#FFFFFF";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // Subtle gradient accent bar at top
-        const gradient = ctx.createLinearGradient(0, 0, canvas.width, 0);
-        gradient.addColorStop(0, "#32768D");
-        gradient.addColorStop(1, "#40937A");
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, canvas.width, 6);
-
-        // Question text - clean and centered
-        ctx.fillStyle = "#141414";
-        ctx.font = "600 44px Nunito, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-
-        const maxWidth = canvas.width - 140;
-        const words = text.split(" ");
-        let lines = [];
-        let currentLine = "";
-
-        words.forEach((word) => {
-          const testLine = currentLine + (currentLine ? " " : "") + word;
-          const metrics = ctx.measureText(testLine);
-          if (metrics.width > maxWidth && currentLine) {
-            lines.push(currentLine);
-            currentLine = word;
+      function wrapLines(ctx, text, maxWidth) {
+        const lines = [];
+        let line = "";
+        text.split(" ").forEach((word) => {
+          const test = line ? `${line} ${word}` : word;
+          if (ctx.measureText(test).width > maxWidth && line) {
+            lines.push(line);
+            line = word;
           } else {
-            currentLine = testLine;
+            line = test;
           }
         });
-        lines.push(currentLine);
+        lines.push(line);
+        return lines;
+      }
 
-        const lineHeight = 60;
-        const totalHeight = lines.length * lineHeight;
-        const startY = canvas.height / 2 - totalHeight / 2 + lineHeight / 2;
+      function balancedLines(ctx, text, maxWidth) {
+        let best = wrapLines(ctx, text, maxWidth);
+        for (let w = maxWidth - 20; w > maxWidth / 2; w -= 20) {
+          const lines = wrapLines(ctx, text, w);
+          if (lines.length > best.length) break;
+          best = lines;
+        }
+        return best;
+      }
 
-        lines.forEach((line, index) => {
-          ctx.fillText(line, canvas.width / 2, startY + index * lineHeight);
-        });
+      async function renderImage() {
+        const q = currentQuestion();
+        const format = formats[q.format];
+        const followUp = followupEl.classList.contains("visible") ? q.f : null;
+        await document.fonts.load('600 48px "Nunito"');
 
-        // Small branding at bottom
-        ctx.fillStyle = "#999999";
-        ctx.font = "500 16px Nunito, sans-serif";
-        ctx.fillText("lucoyo Icebreaker", canvas.width / 2, canvas.height - 30);
+        const W = 1200;
+        const H = 630;
+        const SCALE = 2;
+        const canvas = document.getElementById("imageCanvas");
+        canvas.width = W * SCALE;
+        canvas.height = H * SCALE;
+        const ctx = canvas.getContext("2d");
+        ctx.scale(SCALE, SCALE);
+
+        ctx.fillStyle = "#F1EBE4";
+        ctx.fillRect(0, 0, W, H);
+        const glow = ctx.createRadialGradient(W / 2, -120, 0, W / 2, -120, 700);
+        glow.addColorStop(0, "rgba(64, 147, 122, 0.18)");
+        glow.addColorStop(1, "rgba(64, 147, 122, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+
+        const card = { x: 60, y: 56, w: W - 120, h: H - 150 };
+        ctx.save();
+        ctx.shadowColor = "rgba(20, 20, 20, 0.08)";
+        ctx.shadowBlur = 40;
+        ctx.shadowOffsetY = 12;
+        ctx.fillStyle = "#FFFFFF";
+        ctx.beginPath();
+        ctx.roundRect(card.x, card.y, card.w, card.h, 28);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(card.x, card.y, card.w, card.h, 28);
+        ctx.clip();
+        const bar = ctx.createLinearGradient(card.x, 0, card.x + card.w, 0);
+        bar.addColorStop(0, "#32768D");
+        bar.addColorStop(1, "#40937A");
+        ctx.fillStyle = bar;
+        ctx.fillRect(card.x, card.y, card.w, 6);
+        ctx.restore();
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const cx = W / 2;
+        const maxWidth = card.w - 140;
+
+        const headerHeight = format.label ? 104 : 0;
+        const followSize = 26;
+        ctx.font = `italic 500 ${followSize}px Nunito, sans-serif`;
+        const followLines = followUp ? balancedLines(ctx, followUp, maxWidth) : [];
+        const followHeight = followLines.length ? 28 + followLines.length * followSize * 1.4 : 0;
+        const available = card.h - 96 - headerHeight - followHeight;
+
+        let size = 52;
+        let lines;
+        for (; size >= 26; size -= 2) {
+          ctx.font = `600 ${size}px Nunito, sans-serif`;
+          lines = balancedLines(ctx, q.t, maxWidth);
+          if (lines.length * size * 1.35 <= available) break;
+        }
+        const lineHeight = size * 1.35;
+        const blockHeight = headerHeight + lines.length * lineHeight + followHeight;
+        let y = card.y + 6 + (card.h - 6 - blockHeight) / 2;
+
+        if (format.label) {
+          ctx.font = "700 15px Nunito, sans-serif";
+          ctx.letterSpacing = "2px";
+          const label = format.label.toUpperCase();
+          const pillW = ctx.measureText(label).width + 32;
+          ctx.fillStyle = "rgba(64, 147, 122, 0.12)";
+          ctx.beginPath();
+          ctx.roundRect(cx - pillW / 2, y, pillW, 30, 15);
+          ctx.fill();
+          ctx.fillStyle = "#40937A";
+          ctx.fillText(label, cx + 1, y + 16);
+          ctx.letterSpacing = "0px";
+          ctx.font = "500 18px Nunito, sans-serif";
+          ctx.fillStyle = "#888888";
+          ctx.fillText(format.hint, cx, y + 56);
+          y += headerHeight;
+        }
+
+        ctx.font = `600 ${size}px Nunito, sans-serif`;
+        ctx.fillStyle = "#141414";
+        lines.forEach((line, i) => ctx.fillText(line, cx, y + lineHeight * (i + 0.5)));
+        y += lines.length * lineHeight;
+
+        if (followLines.length) {
+          y += 28;
+          ctx.font = `italic 500 ${followSize}px Nunito, sans-serif`;
+          ctx.fillStyle = "#404040";
+          followLines.forEach((line, i) => ctx.fillText(line, cx, y + followSize * 1.4 * (i + 0.5)));
+        }
+
+        ctx.font = "700 20px Nunito, sans-serif";
+        ctx.fillStyle = "#503D3F";
+        ctx.fillText("lucoyo · Icebreaker", cx, H - 47);
 
         return canvas;
       }
 
       async function copyImage() {
         const imageBtn = document.getElementById("imageBtn");
+        // Promise statt fertigem Blob, damit Safari die User-Geste nicht verliert
+        const blob = renderImage().then(
+          (canvas) => new Promise((resolve) => canvas.toBlob(resolve, "image/png"))
+        );
 
         try {
-          const canvas = generateImage();
-
-          canvas.toBlob(async (blob) => {
-            try {
-              await navigator.clipboard.write([
-                new ClipboardItem({ "image/png": blob })
-              ]);
-              imageBtn.classList.add("copied");
-              showToast("Bild in Zwischenablage kopiert!");
-              setTimeout(() => {
-                imageBtn.classList.remove("copied");
-              }, 2000);
-            } catch (err) {
-              // Fallback: Download if clipboard fails
-              const link = document.createElement("a");
-              link.download = "lucoyo-icebreaker.png";
-              link.href = canvas.toDataURL("image/png");
-              link.click();
-              showToast("Bild heruntergeladen!");
-            }
-          }, "image/png");
-        } catch (err) {
-          showToast("Fehler beim Erstellen des Bildes");
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          imageBtn.classList.add("copied");
+          showToast("Bild in Zwischenablage kopiert!");
+          setTimeout(() => imageBtn.classList.remove("copied"), 2000);
+        } catch {
+          try {
+            const link = document.createElement("a");
+            link.download = "lucoyo-icebreaker.png";
+            link.href = URL.createObjectURL(await blob);
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+            showToast("Bild heruntergeladen!");
+          } catch {
+            showToast("Fehler beim Erstellen des Bildes");
+          }
         }
       }
 
@@ -1278,7 +1349,7 @@
 
       function init() {
         initTheme();
-        filterQuestions("all");
+        filterQuestions("leicht");
       }
 
       document.addEventListener("keydown", (e) => {
